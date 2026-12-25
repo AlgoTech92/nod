@@ -20,8 +20,8 @@ services:
       NOD_PUBLIC_URL: https://${NOD_DOMAIN:-nod.algotechbuilds.io}
       NOD_AUTH_TOKEN: ${NOD_AUTH_TOKEN:?}
       NOD_VAULT_KEY: ${NOD_VAULT_KEY:?}
-      DATABASE_URL: postgresql://nod:${NOD_POSTGRES_PASSWORD:?}@postgres:5432/nod
-      DOCKER_HOST: tcp://runtime:2375
+      DATABASE_URL: postgresql://nod:${NOD_POSTGRES_PASSWORD:?}@nod-db-aisync:5432/nod
+      DOCKER_HOST: tcp://nod-runtime-aisync:2375
       WORKSPACE_CONTAINER: nod-workspace-aisync
       BROWSER_CONTAINER: nod-browser-aisync
       NOD_TRUST_MODEL: selected
@@ -84,7 +84,10 @@ services:
       TZ: America/Toronto
     volumes:
       - postgres-data:/var/lib/postgresql/data
-    networks: [backend]
+    networks:
+      backend:
+        aliases:
+          - nod-db-aisync
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U nod -d nod']
       interval: 5s
@@ -109,7 +112,10 @@ services:
       BROWSER_CONTAINER: nod-browser-aisync
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-    networks: [control]
+    networks:
+      control:
+        aliases:
+          - nod-runtime-aisync
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
