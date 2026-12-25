@@ -47,7 +47,7 @@ services:
       postgres:
         condition: service_healthy
       runtime:
-        condition: service_started
+        condition: service_healthy
       browser:
         condition: service_healthy
       workspace:
@@ -97,7 +97,10 @@ services:
         max-file: '3'
 
   runtime:
-    image: node:24.21.0-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
+    build:
+      context: .
+      dockerfile: Dockerfile.runtime.coolify
+    image: aisync-nod-runtime:316bb1b
     restart: unless-stopped
     init: true
     command: ['node', '/app/docker-proxy.mjs']
@@ -106,13 +109,17 @@ services:
       BROWSER_CONTAINER: nod-browser-aisync
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ./docker-proxy.mjs:/app/docker-proxy.mjs:ro
     networks: [control]
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     pids_limit: 64
     mem_limit: 128m
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'fetch("http://127.0.0.1:2375/_ping").then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))']
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   browser:
     build:
